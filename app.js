@@ -119,27 +119,45 @@ addEventListener('keydown', e => {
   e.preventDefault(); if (k === 'upp' && !e.repeat) S.buf = .12; tryck[k] = true;
 });
 addEventListener('keyup', e => { const k = KARTA[e.code]; if (k) tryck[k] = false; });
-function slapp(){ for (const o of [tryck, finger]) o.v = o.h = o.upp = false; visaFinger(); }
-function visaFinger(){ $('tv').classList.toggle('pa', finger.v); $('th').classList.toggle('pa', finger.h); $('hopp').classList.toggle('pa', finger.upp); }
-{
-  const sida = $('sida'), hopp = $('hopp');
-  // En enda yta, så att tummen kan glida mellan vänster och höger
-  const las = e => { const r = sida.getBoundingClientRect(), v = e.clientX < r.left + r.width / 2; finger.v = v; finger.h = !v; visaFinger(); };
-  let sid = null;
-  sida.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; sida.setPointerCapture(sid); las(e); });
-  sida.addEventListener('pointermove', e => { if (e.pointerId === sid) las(e); });
-  for (const n of ['pointerup','pointercancel']) sida.addEventListener(n, e => { if (e.pointerId === sid){ sid = null; finger.v = finger.h = false; visaFinger(); } });
-  hopp.addEventListener('pointerdown', e => { e.preventDefault(); hopp.setPointerCapture(e.pointerId); finger.upp = true; if (S) S.buf = .12; visaFinger(); });
-  for (const n of ['pointerup','pointercancel']) hopp.addEventListener(n, () => { finger.upp = false; visaFinger(); });
-  $('touch').addEventListener('contextmenu', e => e.preventDefault());
+function slapp(){ for (const o of [tryck, finger]) o.v = o.h = o.upp = false; }
+
+/* Mobilen spelas som Doodle Jump: luta för att styra, kuben studsar själv och kanterna hänger ihop.
+   Saknas lutningssensor, eller vill man hellre, styr man genom att hålla på skärmens vänstra eller högra halva. */
+let arTouch = matchMedia('(pointer:coarse)').matches, mobil = false, lutning = null;
+addEventListener('touchstart', () => { if (!arTouch){ arTouch = true; tipsText(); } }, { passive:true });
+function skarmvinkel(){ const a = screen.orientation?.angle ?? window.orientation ?? 0; return (a + 360) % 360; }
+addEventListener('deviceorientation', e => {
+  if (e.beta == null || e.gamma == null) return;
+  const b = e.beta * Math.PI / 180, c = e.gamma * Math.PI / 180, a = skarmvinkel();
+  // Hur mycket skärmens högra kant pekar nedåt (sinus av vinkeln), oavsett hur telefonen hålls
+  lutning = a === 90 ? Math.sin(b) : a === 270 ? -Math.sin(b) : (a === 180 ? -1 : 1) * Math.cos(b) * Math.sin(c);
+});
+const LUT_FULL = Math.sin(20 * Math.PI / 180), LUT_DOD = .02;   // full fart vid 20 graders lutning
+function lutfart(){ if (lutning == null) return 0; const u = Math.max(0, Math.abs(lutning) - LUT_DOD) / (LUT_FULL - LUT_DOD); return Math.sign(lutning) * Math.min(1, u); }
+async function fragaLutning(){   // iPhone kräver att man godkänner, och frågan måste komma från ett tryck
+  const D = window.DeviceOrientationEvent;
+  if (arTouch && lutning == null && D && D.requestPermission) try { await D.requestPermission(); } catch (e) {}
 }
-let arTouch = matchMedia('(pointer:coarse)').matches;
-addEventListener('touchstart', () => { if (!arTouch){ arTouch = true; $('touch').hidden = fas !== 'spel'; } }, { passive:true });
+{
+  let id = null;
+  const las = e => { finger.v = e.clientX < innerWidth / 2; finger.h = !finger.v; };
+  cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || fas !== 'spel') return; id = e.pointerId; las(e); });
+  cv.addEventListener('pointermove', e => { if (e.pointerId === id) las(e); });
+  for (const n of ['pointerup','pointercancel']) addEventListener(n, e => { if (e.pointerId === id){ id = null; finger.v = finger.h = false; } });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+}
+screen.orientation?.addEventListener?.('change', () => pausa());
+// Man rör inte skärmen när man lutar, så håll den tänd
+let vaken = null;
+async function hallVaken(pa){ try { if (pa && mobil) vaken = await navigator.wakeLock?.request('screen'); else { await vaken?.release(); vaken = null; } } catch (e) {} }
 
 /* ---------- ett steg i spelet ---------- */
+// Avstånd i sidled från kubens mitt. På mobil hänger kanterna ihop.
+function avst(x){ const d = Math.abs(x - S.x - KUB / 2); return mobil ? Math.min(d, B - d) : d; }
+const over = p => p.typ === 'mark' || avst(p.x + p.w / 2) <= p.w / 2 + KUB / 2 - 5;
 function steg(dt){
   S.tid += dt;
-  const v = tryck.v || finger.v, h = tryck.h || finger.h, upp = tryck.upp || finger.upp;
+  const v = tryck.v || finger.v, h = tryck.h || finger.h, upp = tryck.upp || mobil;
   // plattformar
   for (const p of S.plattor){
     p.t += dt;
@@ -151,11 +169,13 @@ function steg(dt){
     }
   }
   // sidled
-  const mal = ((h ? 1 : 0) - (v ? 1 : 0)) * FART;
+  const mal = (h || v ? (h ? 1 : 0) - (v ? 1 : 0) : mobil ? lutfart() : 0) * FART * (mobil ? 1.15 : 1);
   if (mal) S.riktning = Math.sign(mal);
   const d = ACC * (S.mark ? 1.3 : 1) * dt; S.vx += klamp(mal - S.vx, -d, d);
   S.x += S.vx * dt;
-  if (S.x < 0){ S.x = 0; S.vx = 0; } if (S.x > B - KUB){ S.x = B - KUB; S.vx = 0; }
+  if (mobil){ if (S.x < -KUB / 2) S.x += B; else if (S.x > B - KUB / 2) S.x -= B; }
+  else if (S.x < 0){ S.x = 0; S.vx = 0; }
+  else if (S.x > B - KUB){ S.x = B - KUB; S.vx = 0; }
   // hopp: liten nåd efter kanten (koy) och före landning (buf); håll inne för att fortsätta studsa
   S.buf = Math.max(0, S.buf - dt); S.koy = S.mark ? .09 : Math.max(0, S.koy - dt);
   if ((S.buf > 0 || (upp && S.mark)) && S.koy > 0 && S.raket <= 0){
@@ -171,14 +191,14 @@ function steg(dt){
   // landning, bara uppifrån
   if (S.mark){
     const p = S.mark;
-    if (S.x + KUB - 5 < p.x || S.x + 5 > p.x + p.w) S.mark = null; else { S.y = p.y - KUB; S.vy = 0; }
+    if (!over(p)) S.mark = null; else { S.y = p.y - KUB; S.vy = 0; }
   }
   if (!S.mark && S.vy >= 0){
     for (const p of S.plattor){
-      if (p.trasig || S.x + KUB - 5 < p.x || S.x + 5 > p.x + p.w) continue;
+      if (p.trasig || !over(p)) continue;
       if (S.fy + KUB <= p.y + 1 && S.y + KUB >= p.y){
         S.y = p.y - KUB;
-        if (p.fjader && Math.abs(S.x + KUB / 2 - p.x - p.w / 2) < 34){ S.vy = -STUDS; S.svav = false; S.haller = false; p.tryckt = .25; S.plat = -.3; ljud.studs(); damm(S.x + KUB / 2, p.y, 10, '#ffd23f'); S.rull = true; }
+        if (p.fjader && avst(p.x + p.w / 2) < 34){ S.vy = -STUDS; S.svav = false; S.haller = false; p.tryckt = .25; S.plat = -.3; ljud.studs(); damm(S.x + KUB / 2, p.y, 10, '#ffd23f'); S.rull = true; }
         else {
           if (S.vy > 250){ S.plat = klamp(S.vy / 2600, .1, .34); damm(S.x + KUB / 2, p.y, 4, '#fff', .7); }
           S.mark = p; S.vy = 0; S.svav = false; if (p.typ === 'spro' && !p.borta) p.borta = .001;
@@ -191,7 +211,7 @@ function steg(dt){
   // stjärnor och raketer
   for (const o of S.saker){
     const sx = o.p.x + o.dx, sy = o.p.y + o.dy;
-    if (Math.abs(sx - S.x - KUB / 2) < 31 && Math.abs(sy - S.y - KUB / 2) < 33){
+    if (avst(sx) < 31 && Math.abs(sy - S.y - KUB / 2) < 33){
       o.tagen = true;
       if (o.typ === 'stjarna'){ S.stj++; ljud.stjarna(); damm(sx, sy, 7, '#ffd23f'); }
       else { S.raket = RAKET_TID; ljud.raket(); }
@@ -341,7 +361,10 @@ function rita(t){
   for (const p of S.plattor) if (p.y > S.cam - 40 && (fas !== 'start' || p.typ === 'mark')) ritaPlatta(p);
   for (const o of S.saker) if (fas !== 'start' && o.p.y > S.cam - 80 && !o.p.trasig) ritaSak(o, t);
   for (const p of S.part){ g.globalAlpha = Math.min(1, p.l * 3); g.fillStyle = p.farg; g.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); } g.globalAlpha = 1;
-  ritaKub(t);
+  if (mobil && (S.x < 0 || S.x > B - KUB)){ // halva kuben på varje sida
+    g.save(); g.beginPath(); g.rect(0, S.cam, B, VH); g.clip(); ritaKub(t);
+    const x = S.x; S.x += x < 0 ? B : -B; ritaKub(t); S.x = x; g.restore();
+  } else ritaKub(t);
   g.restore();
   // väggarna vid sidan av banan på breda skärmar
   if (ox > 2 && fas !== 'start'){ g.fillStyle = 'rgba(29,27,58,.42)'; g.fillRect(0, 0, ox, VH); g.fillRect(ox + B, 0, ox + 2, VH); }
@@ -365,13 +388,16 @@ function slinga(ms){
 
 /* ---------- skärmar ---------- */
 function visaZon(namn){ const e = $('zon'); e.textContent = namn; e.classList.remove('pa'); void e.offsetWidth; e.classList.add('pa'); }
-function borja(){
-  vackLjud(); nyRunda(); slapp(); rest = 0; fas = 'spel';
+let tipsTid = 0;
+function tips(text){ const e = $('tips2'); clearTimeout(tipsTid); e.textContent = text; e.hidden = !text; if (text) tipsTid = setTimeout(() => { e.hidden = true; }, 5000); }
+async function borja(){
+  vackLjud(); await fragaLutning(); mobil = arTouch; nyRunda(); slapp(); rest = 0; fas = 'spel';
   for (const id of ['start','slut','pausruta','topp']) $(id).hidden = true;
-  $('hud').hidden = false; $('touch').hidden = !arTouch; document.activeElement?.blur(); visaZon(ZONER[0].namn);
+  $('hud').hidden = false; document.activeElement?.blur(); visaZon(ZONER[0].namn); hallVaken(true); tips('');
+  if (mobil) setTimeout(() => { if (fas === 'spel') tips(lutning == null ? 'Håll på skärmens vänstra eller högra sida för att styra' : 'Luta telefonen för att styra'); }, 500);
 }
-function pausa(){ if (fas !== 'spel') return; fas = 'paus'; slapp(); $('pausruta').hidden = false; $('touch').hidden = true; $('fortsatt').focus(); }
-function fortsatt(){ if (fas !== 'paus') return; vackLjud(); fas = 'spel'; rest = 0; $('pausruta').hidden = true; $('touch').hidden = !arTouch; document.activeElement?.blur(); }
+function pausa(){ if (fas !== 'spel') return; fas = 'paus'; slapp(); $('pausruta').hidden = false; hallVaken(false); $('fortsatt').focus(); }
+function fortsatt(){ if (fas !== 'paus') return; vackLjud(); fas = 'spel'; rest = 0; $('pausruta').hidden = true; hallVaken(true); document.activeElement?.blur(); }
 addEventListener('blur', () => { slapp(); pausa(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(); });
 
@@ -382,7 +408,7 @@ function slut(){
   runda = { score:p, meters:S.topp, stars:S.stj, seconds:Math.max(1, Math.ceil(S.tid)) };
   if (nytt){ rekord = p; lager.skriv('rekord', p); }
   if (S.topp > rekordM){ rekordM = S.topp; lager.skriv('rekordM', rekordM); }
-  $('hud').hidden = $('touch').hidden = true;
+  $('hud').hidden = true; tips(''); hallVaken(false);
   $('slutRubrik').textContent = nytt && p > 0 ? 'Nytt rekord!' : 'Du ramlade';
   $('slutPoang').textContent = p;
   $('slutInfo').textContent = `${S.topp} meter och ${S.stj} ${S.stj === 1 ? 'stjärna' : 'stjärnor'}.` + (nytt ? '' : ` Ditt rekord är ${rekord}.`);
@@ -432,5 +458,8 @@ function ljudIkon(){
 $('spela').onclick = $('igen').onclick = $('omP').onclick = borja;
 $('fortsatt').onclick = fortsatt; $('paus').onclick = pausa; $('visaTopp').onclick = visaTopp; $('stang').onclick = stangTopp;
 $('ljud').onclick = () => { vaxlaLjud(); $('ljud').blur(); };
-$('tipsText').textContent = arTouch ? 'Styr med knapparna. Håll inne hoppknappen för att hoppa högre.' : 'Styr med piltangenterna eller A och D. Hoppa med mellanslag, håll inne för att hoppa högre.';
-ljudIkon(); nyRunda(); requestAnimationFrame(slinga);
+function tipsText(){
+  $('tipsText').textContent = arTouch ? 'Luta telefonen för att styra. Kuben hoppar själv, och åker du ut på ena sidan kommer du in på den andra.'
+    : 'Styr med piltangenterna eller A och D. Hoppa med mellanslag, håll inne för att hoppa högre.';
+}
+tipsText(); ljudIkon(); nyRunda(); requestAnimationFrame(slinga);
