@@ -1,229 +1,50 @@
-/* Mobile First - Grundinställningar för mobil */
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    user-select: none; /* Förhindra markering av text/knappar */
-    -webkit-tap-highlight-color: transparent; /* Ta bort grå highlight på touch */
-}
+:root{--blek:#1d1b3a;--rod:#e8362e;--papper:#fff;--dis:#e7eef6}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#7cc8e6;color:var(--blek);font:500 16px/1.45 Rubik,system-ui,sans-serif;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;background:none;touch-action:manipulation}
+:focus-visible{outline:4px solid #ffd23f;outline-offset:3px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+svg{display:block;fill:currentColor}
 
-body {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 10px;
-}
+#hud{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(100%,640px);display:flex;justify-content:space-between;align-items:flex-start;
+  padding:calc(12px + env(safe-area-inset-top)) 16px 0;pointer-events:none}
+#hud b{display:block;font:400 34px/1.1 'Rubik Mono One',Rubik,sans-serif;color:#fff;paint-order:stroke;-webkit-text-stroke:6px var(--blek)}
+#hud span{display:inline-block;margin-top:4px;background:var(--blek);color:#fff;padding:1px 8px;font-weight:700;font-variant-numeric:tabular-nums}
+.knappar{display:flex;gap:8px}
+.knappar button{pointer-events:auto;width:44px;height:44px;padding:11px;background:var(--blek);color:#fff}
 
-.game-wrapper {
-    max-width: 600px;
-    width: 100%;
-    margin: 0 auto;
-    border-radius: 30px;
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    padding: 15px;
-    box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2);
-}
+#zon{position:fixed;top:27%;left:0;right:0;text-align:center;pointer-events:none;font:400 clamp(26px,7vw,46px)/1.1 'Rubik Mono One',Rubik,sans-serif;color:#fff;paint-order:stroke;-webkit-text-stroke:8px var(--blek);opacity:0}
+#zon.pa{animation:zon 2.4s}
+@keyframes zon{0%{opacity:0;transform:scale(.8)}12%,75%{opacity:1;transform:none}100%{opacity:0}}
 
-.game-header h1 {
-    text-align: center;
-    color: white;
-    font-size: 1.5rem;
-    margin-bottom: 15px;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-    letter-spacing: 2px;
-}
+#touch{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;padding:0 14px calc(18px + env(safe-area-inset-bottom));pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#sida,#hopp{pointer-events:auto;touch-action:none;display:flex;color:#fff}
+#sida span,#hopp{width:78px;height:78px;padding:23px;background:rgba(29,27,58,.62)}
+#sida span+span{margin-left:4px}
+#hopp{width:98px;padding:23px 33px}
+#sida .pa,#hopp.pa{background:var(--rod)}
 
-/* Canvas container - Högre för bättre skärmutnyttjande */
-.canvas-container {
-    position: relative;
-    width: 100%;
-    margin-bottom: 20px;
-    border-radius: 20px;
-    overflow: hidden;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-}
-
-#gameCanvas {
-    display: block;
-    width: 100%;
-    height: auto;
-    background-color: #87CEEB;
-    cursor: pointer;
-    touch-action: none; /* Förbättrar touch-respons */
-}
-
-/* Touch-knappar - Stora och lättanvända på mobil */
-.controls {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 15px;
-    margin-bottom: 20px;
-    padding: 10px;
-}
-
-.control-btn {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border: none;
-    border-radius: 60px;
-    padding: 18px 12px;
-    color: white;
-    font-size: 1.2rem;
-    font-weight: bold;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    touch-action: manipulation;
-    min-height: 80px;
-}
-
-.control-btn:active {
-    transform: scale(0.95);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-}
-
-.btn-icon {
-    font-size: 2rem;
-    font-weight: bold;
-    display: block;
-}
-
-.btn-text {
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
-.left-btn {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-}
-
-.right-btn {
-    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-}
-
-.jump-btn {
-    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-    box-shadow: 0 8px 15px rgba(67, 233, 123, 0.3);
-}
-
-.info-panel {
-    background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(5px);
-    border-radius: 20px;
-    padding: 12px;
-    display: flex;
-    justify-content: space-around;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.info-item {
-    color: white;
-    font-size: 0.75rem;
-    text-align: center;
-    padding: 5px 10px;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 20px;
-}
-
-/* Desktop/Tablet förbättringar */
-@media (min-width: 768px) {
-    body {
-        padding: 20px;
-    }
-    
-    .game-wrapper {
-        max-width: 800px;
-        padding: 25px;
-    }
-    
-    .game-header h1 {
-        font-size: 2rem;
-        margin-bottom: 20px;
-    }
-    
-    .controls {
-        gap: 25px;
-        padding: 15px;
-    }
-    
-    .control-btn {
-        padding: 22px 15px;
-        min-height: 100px;
-    }
-    
-    .btn-icon {
-        font-size: 2.5rem;
-    }
-    
-    .btn-text {
-        font-size: 1rem;
-    }
-    
-    .info-item {
-        font-size: 0.9rem;
-        padding: 8px 15px;
-    }
-}
-
-/* För extra stora skärmar */
-@media (min-width: 1024px) {
-    .game-wrapper {
-        max-width: 900px;
-    }
-    
-    .control-btn {
-        transition: transform 0.2s, box-shadow 0.2s;
-    }
-    
-    .control-btn:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 12px 20px rgba(0, 0, 0, 0.3);
-    }
-    
-    .control-btn:active {
-        transform: scale(0.97);
-    }
-}
-
-/* Landskapsläge på mobil */
-@media (max-width: 768px) and (orientation: landscape) {
-    .game-wrapper {
-        padding: 10px;
-    }
-    
-    .game-header h1 {
-        font-size: 1rem;
-        margin-bottom: 8px;
-    }
-    
-    .controls {
-        gap: 10px;
-        margin-bottom: 10px;
-    }
-    
-    .control-btn {
-        padding: 10px 8px;
-        min-height: 60px;
-    }
-    
-    .btn-icon {
-        font-size: 1.5rem;
-    }
-    
-    .btn-text {
-        font-size: 0.6rem;
-    }
-    
-    .info-item {
-        font-size: 0.65rem;
-    }
-}
+.ruta{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100% - 32px,360px);max-height:calc(100% - 32px);overflow-y:auto;background:var(--papper);padding:26px 24px;border:5px solid var(--blek)}
+#slut{outline:0}
+#start{background:none;border:0;padding:0 8px;top:auto;bottom:0;transform:translateX(-50%);height:100%;max-height:none;display:flex;flex-direction:column;justify-content:flex-start;padding-top:max(7vh,20px)}
+h1{font:400 clamp(44px,13.5vw,60px)/.98 'Rubik Mono One',Rubik,sans-serif;letter-spacing:-.05em;color:#fff;paint-order:stroke;-webkit-text-stroke:10px var(--blek);margin-bottom:14px}
+h2{font:400 24px/1.15 'Rubik Mono One',Rubik,sans-serif;letter-spacing:-.03em;margin-bottom:12px}
+#start p{font-weight:700;margin-bottom:16px}
+#start .tips{font-weight:500;margin:10px 0 0}
+.stor{display:block;width:100%;background:var(--rod);color:#fff;font-weight:700;font-size:20px;padding:13px;border:5px solid var(--blek)}
+.stor:hover{background:#cf2820}
+.stor:active{transform:translateY(3px)}
+.lank{display:block;padding:12px 0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.resultat{font-size:18px}.resultat b{font:400 46px/1.1 'Rubik Mono One',Rubik,sans-serif;letter-spacing:-.04em}
+#sparform{display:flex;margin:16px 0 8px}
+#sparform input{flex:1;min-width:0;border:3px solid var(--blek);border-right:0;padding:10px 12px;background:#fff;border-radius:0}
+#sparform button{background:var(--blek);color:#fff;font-weight:700;padding:0 18px}
+.lista{list-style:none;margin:8px 0 18px}
+.lista li{display:flex;gap:10px;padding:6px 8px;font-variant-numeric:tabular-nums}
+.lista li:nth-child(odd){background:var(--dis)}
+.lista li.jag{background:#ffd23f;font-weight:700}
+.lista .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:560px){#start{padding-top:12px}h1{font-size:36px;margin-bottom:8px}h1 br{display:none}#start{width:min(100% - 32px,460px)}#start p{margin-bottom:8px}.lank{padding:6px 0}.ruta:not(#start){padding:14px 20px}.stor{padding:8px}}
+@media(prefers-reduced-motion:reduce){#zon.pa{animation-timing-function:steps(1)}}

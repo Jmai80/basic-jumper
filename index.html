@@ -1,43 +1,60 @@
 <!DOCTYPE html>
 <html lang="sv">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Basic Jumper - Plattformsspel</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Basic Jumper</title>
+<meta name="description" content="Hoppa från plattform till plattform, från ängen till rymden. Hur högt kommer du?">
+<meta name="theme-color" content="#7cc8e6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23e8362e' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M3 4h3v4H3zm7 0h3v4h-3z'/%3E%3Cpath d='M4 5h2v3H4zm7 0h2v3h-2zM5 11h6v1H5z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="game-wrapper">
-        <div class="game-header">
-            <h1>BASIC JUMPER</h1>
-        </div>
-        
-        <div class="canvas-container">
-            <canvas id="gameCanvas"></canvas>
-        </div>
-        
-        <div class="controls">
-            <button id="leftBtn" class="control-btn left-btn" aria-label="Vänster">
-                <span class="btn-icon">←</span>
-                <span class="btn-text">VÄNSTER</span>
-            </button>
-            
-            <button id="jumpBtn" class="control-btn jump-btn" aria-label="Hoppa">
-                <span class="btn-icon">↑</span>
-                <span class="btn-text">HOPPA</span>
-            </button>
-            
-            <button id="rightBtn" class="control-btn right-btn" aria-label="Höger">
-                <span class="btn-icon">→</span>
-                <span class="btn-text">HÖGER</span>
-            </button>
-        </div>
-        
-        <div class="info-panel">
-            <div class="info-item">🎮 Använd knapparna eller tangentbordet</div>
-        </div>
-    </div>
-    
-    <script type="module" src="app.js"></script>
+<canvas id="c" aria-label="Spelplan"></canvas>
+
+<div id="hud" hidden>
+  <div><b id="poang">0</b><span id="hojd">0 m</span></div>
+  <div class="knappar"><button id="ljud" aria-label="Stäng av ljudet"></button><button id="paus" aria-label="Pausa"><svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button></div>
+</div>
+<div id="zon" aria-live="polite"></div>
+
+<div id="touch" hidden>
+  <div id="sida"><span id="tv"><svg viewBox="0 0 20 20"><path d="M14 2v16L4 10z"/></svg></span><span id="th"><svg viewBox="0 0 20 20"><path d="M6 2v16l10-8z"/></svg></span></div>
+  <div id="hopp"><svg viewBox="0 0 20 20"><path d="M2 14h16L10 4z"/></svg></div>
+</div>
+
+<main id="start" class="ruta">
+  <h1>Basic<br>Jumper</h1>
+  <p>Hoppa uppåt, från ängen till rymden. Marken under dig försvinner, så stanna inte för länge.</p>
+  <button id="spela" class="stor">Spela</button>
+  <button id="visaTopp" class="lank">Visa topplistan</button>
+  <p class="tips" id="tipsText"></p>
+</main>
+
+<section id="pausruta" class="ruta" hidden>
+  <h2>Pausat</h2>
+  <button id="fortsatt" class="stor">Fortsätt</button>
+  <button id="omP" class="lank">Börja om</button>
+</section>
+
+<section id="slut" class="ruta" tabindex="-1" hidden>
+  <h2 id="slutRubrik"></h2>
+  <p class="resultat"><b id="slutPoang"></b> poäng</p>
+  <p id="slutInfo"></p>
+  <form id="sparform"><input id="namn" maxlength="16" placeholder="Ditt namn" autocomplete="off" aria-label="Ditt namn till topplistan"><button>Spara</button></form>
+  <p id="sparText" role="status"></p>
+  <ol id="slutLista" class="lista"></ol>
+  <button id="igen" class="stor">Spela igen</button>
+</section>
+
+<section id="topp" class="ruta" hidden>
+  <h2>Topplista</h2>
+  <p id="toppText" role="status"></p>
+  <ol id="toppLista" class="lista"></ol>
+  <button id="stang" class="stor">Stäng</button>
+</section>
+<script src="app.js"></script>
 </body>
 </html>
