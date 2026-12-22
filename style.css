@@ -32,7 +32,9 @@ h2{font:400 24px/1.15 'Rubik Mono One',Rubik,sans-serif;letter-spacing:-.03em;ma
 .stor{display:block;width:100%;background:var(--rod);color:#fff;font-weight:700;font-size:20px;padding:13px;border:5px solid var(--blek)}
 .stor:hover{background:#cf2820}
 .stor:active{transform:translateY(3px)}
-.lank{display:block;padding:12px 0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.lank{display:block;width:max-content;padding:12px 0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+a.lank{color:inherit}
+#start a.lank{padding-top:4px}
 .resultat{font-size:18px}.resultat b{font:400 46px/1.1 'Rubik Mono One',Rubik,sans-serif;letter-spacing:-.04em}
 #sparform{display:flex;margin:16px 0 8px}
 #sparform input{flex:1;min-width:0;border:3px solid var(--blek);border-right:0;padding:10px 12px;background:#fff;border-radius:0}
